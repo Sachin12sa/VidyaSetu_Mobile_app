@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<classpath>
+	<classpathentry kind="con" path="org.eclipse.jdt.launching.JRE_CONTAINER"/>
+	<classpathentry kind="src" path="android/app/src/main/java"/>
+	<classpathentry kind="src" path="linux/flutter/ephemeral/.plugin_symlinks/connectivity_plus/android/src/main/java"/>
+	<classpathentry kind="src" path="linux/flutter/ephemeral/.plugin_symlinks/connectivity_plus/example/android/app/src/main/java"/>
+	<classpathentry kind="src" path="linux/flutter/ephemeral/.plugin_symlinks/jni/android/src/main/java"/>
+	<classpathentry kind="src" path="linux/flutter/ephemeral/.plugin_symlinks/jni/example/android/app/src/main/java"/>
+	<classpathentry kind="src" path="linux/flutter/ephemeral/.plugin_symlinks/jni/java/src/main/java"/>
+	<classpathentry kind="src" path="windows/flutter/ephemeral/.plugin_symlinks/connectivity_plus/android/src/main/java"/>
+	<classpathentry kind="src" path="windows/flutter/ephemeral/.plugin_symlinks/connectivity_plus/example/android/app/src/main/java"/>
+	<classpathentry kind="src" path="windows/flutter/ephemeral/.plugin_symlinks/firebase_core/android/src/main/java"/>
+	<classpathentry kind="src" path="windows/flutter/ephemeral/.plugin_symlinks/jni/android/src/main/java"/>
+	<classpathentry kind="src" path="windows/flutter/ephemeral/.plugin_symlinks/jni/example/android/app/src/main/java"/>
+	<classpathentry kind="src" path="windows/flutter/ephemeral/.plugin_symlinks/jni/java/src/main/java"/>
+	<classpathentry kind="lib" path="android/gradle/wrapper/gradle-wrapper.jar"/>
+	<classpathentry kind="lib" path="linux/flutter/ephemeral/.plugin_symlinks/jni/java/gradle/wrapper/gradle-wrapper.jar"/>
+	<classpathentry kind="lib" path="windows/flutter/ephemeral/.plugin_symlinks/jni/java/gradle/wrapper/gradle-wrapper.jar"/>
+	<classpathentry kind="output" path="bin"/>
+</classpath>
