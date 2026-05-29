@@ -10,12 +10,14 @@ class VSStatBox extends StatelessWidget {
     required this.value,
     this.color = VSColors.teal,
     this.sub,
+    this.icon,
   }) : super(key: key);
 
   final String label;
   final String value;
   final Color color;
   final String? sub;
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -30,13 +32,22 @@ class VSStatBox extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.outfit(
-                fontSize: 10, color: VSColors.sub,
-              ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.outfit(
+                      fontSize: 10, color: VSColors.sub,
+                    ),
+                  ),
+                ),
+                if (icon != null)
+                  Icon(icon, size: 14, color: VSColors.sub),
+              ],
             ),
             const SizedBox(height: 4),
             Text(

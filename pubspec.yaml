@@ -1,5 +1,5 @@
-name: vidyasetu_app
-description: VidyaSetu — Bridge of Education. Multi-tenant SaaS School Management mobile app.
+name: shikshara_app
+description: Shikshara — Run Your School, The Smart Way. Multi-tenant SaaS School Management mobile app.
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -28,8 +28,9 @@ dependencies:
   hive_flutter: ^1.1.0
 
   # Nepali Calendar
+  nepali_date_converter: ^1.0.3
 
-  # QR Scanner (use mobile_scanner in production)
+  # QR Scanner
   mobile_scanner: ^5.2.3
 
   # Biometric Auth

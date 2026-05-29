@@ -138,7 +138,7 @@ class _LoadingSkeletonState extends State<_LoadingSkeleton>
   Widget _bar(double w, double h, double opacity) => Container(
     width: w, height: h,
     decoration: BoxDecoration(
-      color: VSColors.card.withOpacity(opacity),
+      color: VSColors.card.withValues(alpha: opacity),
       borderRadius: BorderRadius.circular(6),
     ),
   );
@@ -146,7 +146,7 @@ class _LoadingSkeletonState extends State<_LoadingSkeleton>
   Widget _card(double opacity, int i) => Container(
     height: 68,
     decoration: BoxDecoration(
-      color: VSColors.card.withOpacity(opacity),
+      color: VSColors.card.withValues(alpha: opacity),
       borderRadius: BorderRadius.circular(12),
       border: Border.all(color: VSColors.border),
     ),
@@ -155,7 +155,7 @@ class _LoadingSkeletonState extends State<_LoadingSkeleton>
       Container(
         width: 40, height: 40,
         decoration: BoxDecoration(
-          color: VSColors.surface.withOpacity(opacity + 0.1),
+          color: VSColors.surface.withValues(alpha: opacity + 0.1),
           borderRadius: BorderRadius.circular(10),
         ),
       ),
@@ -169,7 +169,7 @@ class _LoadingSkeletonState extends State<_LoadingSkeleton>
               height: 12,
               width: double.infinity,
               decoration: BoxDecoration(
-                color: VSColors.surface.withOpacity(opacity + 0.1),
+                color: VSColors.surface.withValues(alpha: opacity + 0.1),
                 borderRadius: BorderRadius.circular(4),
               ),
             ),
@@ -178,7 +178,7 @@ class _LoadingSkeletonState extends State<_LoadingSkeleton>
               height: 10,
               width: 120,
               decoration: BoxDecoration(
-                color: VSColors.surface.withOpacity(opacity),
+                color: VSColors.surface.withValues(alpha: opacity),
                 borderRadius: BorderRadius.circular(4),
               ),
             ),

@@ -7,10 +7,20 @@ import '../../shared/widgets/vs_card.dart';
 import '../../shared/widgets/vs_future.dart';
 import '../../shared/widgets/vs_pill.dart';
 import '../../shared/widgets/vs_section_label.dart';
+import '../attendance/attendance_screen.dart';
+import '../fees/fees_screen.dart';
+import '../timetable/timetable_screen.dart';
 
-class ParentDashboard extends StatelessWidget {
+class ParentDashboard extends StatefulWidget {
   const ParentDashboard({Key? key, required this.user}) : super(key: key);
   final UserModel user;
+
+  @override
+  State<ParentDashboard> createState() => _ParentDashboardState();
+}
+
+class _ParentDashboardState extends State<ParentDashboard> {
+  int _selectedChildIdx = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -24,10 +34,20 @@ class ParentDashboard extends StatelessWidget {
         final children = (d['children'] ?? stats['children'] ?? []) as List;
         final notices  = (d['recent_notices'] ?? []) as List;
 
-        // Any child with pending fees
-        final feeDueChild = children.firstWhere(
-          (c) => (c['pending_fee_count'] ?? c['fee_due'] ?? 0) != 0 &&
-                 (c['pending_fee_count'] ?? c['fee_due'] ?? 0) != '0',
+        // Clamp selected index
+        if (_selectedChildIdx >= children.length && children.isNotEmpty) {
+          _selectedChildIdx = 0;
+        }
+        final selectedChild = children.isNotEmpty
+            ? (children[_selectedChildIdx] as Map<String, dynamic>)
+            : null;
+        final selectedStudentId = (selectedChild?['id'] ?? selectedChild?['student_id']) as int?;
+
+        // Any child with pending fees (null-safe: returns null if none found)
+        final feeDueChild = children.cast<Map<String, dynamic>?>().firstWhere(
+          (c) => c != null &&
+              (c['pending_fee_total'] ?? c['pending_fee_count'] ?? c['fee_due'] ?? 0) != 0 &&
+              (c['pending_fee_total'] ?? c['pending_fee_count'] ?? c['fee_due'] ?? 0) != '0',
           orElse: () => null,
         );
 
@@ -39,7 +59,7 @@ class ParentDashboard extends StatelessWidget {
               color: VSColors.green,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('Parent Portal 👋', style: GoogleFonts.outfit(fontSize: 13, color: VSColors.sub)),
-                Text(user.name, style: GoogleFonts.outfit(
+                Text(widget.user.name, style: GoogleFonts.outfit(
                   fontSize: 20, fontWeight: FontWeight.w800, color: VSColors.text,
                 )),
                 const SizedBox(height: 8),
@@ -52,6 +72,42 @@ class ParentDashboard extends StatelessWidget {
             ),
             const SizedBox(height: 20),
 
+            // ── Child selector (only when multiple children) ───────────
+            if (children.length > 1) ...[
+              SizedBox(
+                height: 38,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: children.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  itemBuilder: (ctx, i) {
+                    final c      = children[i] as Map;
+                    final n      = (c['name'] ?? c['student_name'] ?? 'Child').toString();
+                    final active = _selectedChildIdx == i;
+                    return GestureDetector(
+                      onTap: () => setState(() => _selectedChildIdx = i),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        decoration: BoxDecoration(
+                          color: active ? VSColors.teal.withValues(alpha: 0.15) : VSColors.card,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: active ? VSColors.teal.withValues(alpha: 0.4) : VSColors.border,
+                          ),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(n, style: GoogleFonts.outfit(
+                          fontSize: 12, fontWeight: FontWeight.w600,
+                          color: active ? VSColors.teal : VSColors.muted,
+                        )),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
+
             // ── Children ──────────────────────────────────────────────
             const VSSectionLabel(label: 'Your Children'),
             if (children.isEmpty)
@@ -61,7 +117,11 @@ class ParentDashboard extends StatelessWidget {
                 subtitle: 'Contact your school to link your children',
               )
             else
-              ...children.map((c) {
+              ...children.asMap().entries.where((e) =>
+                // When multiple children, only show the selected one; otherwise show all
+                children.length <= 1 || e.key == _selectedChildIdx
+              ).map((e) {
+                final c = e.value;
                 final name      = (c['name']       ?? c['student_name'] ?? 'Child').toString();
                 final className = (c['class_name'] ?? c['class']        ?? '').toString();
                 final section   = (c['section']    ?? '').toString();
@@ -83,8 +143,8 @@ class ParentDashboard extends StatelessWidget {
                           width: 44, height: 44,
                           decoration: BoxDecoration(
                             gradient: LinearGradient(colors: [
-                              color.withOpacity(0.2),
-                              color.withOpacity(0.4),
+                              color.withValues(alpha: 0.2),
+                              color.withValues(alpha: 0.4),
                             ]),
                             borderRadius: BorderRadius.circular(13),
                           ),
@@ -116,11 +176,31 @@ class ParentDashboard extends StatelessWidget {
                       ]),
                       const SizedBox(height: 12),
                       Row(children: [
-                        _ActionBtn(label: 'Attendance', color: VSColors.teal),
+                        _ActionBtn(
+                          label: 'Attendance', color: VSColors.teal,
+                          onTap: () => VSScope.pushPage(context, 'Attendance',
+                            AttendanceScreen(
+                              role: 'parent',
+                              studentId: (c['id'] ?? c['student_id']) as int?,
+                            )),
+                        ),
                         const SizedBox(width: 6),
-                        _ActionBtn(label: 'Fees', color: VSColors.green),
+                        _ActionBtn(
+                          label: 'Fees', color: VSColors.green,
+                          onTap: () => VSScope.pushPage(context, 'Fees',
+                            FeesScreen(
+                              role: 'parent',
+                              studentId: (c['id'] ?? c['student_id']) as int?,
+                            )),
+                        ),
                         const SizedBox(width: 6),
-                        _ActionBtn(label: 'Timetable', color: VSColors.blue),
+                        _ActionBtn(
+                          label: 'Timetable', color: VSColors.blue,
+                          onTap: () => VSScope.pushPage(context, 'Timetable',
+                            TimetableScreen(
+                              studentId: (c['id'] ?? c['student_id']) as int?,
+                            )),
+                        ),
                       ]),
                     ]),
                   ),
@@ -135,7 +215,7 @@ class ParentDashboard extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: VSColors.orangeBg,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: VSColors.orange.withOpacity(0.2)),
+                  border: Border.all(color: VSColors.orange.withValues(alpha: 0.2)),
                 ),
                 child: Column(children: [
                   Row(children: [
@@ -158,7 +238,11 @@ class ParentDashboard extends StatelessWidget {
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: () {},
+                      onPressed: () => VSScope.pushPage(context, 'Fees',
+                        FeesScreen(
+                          role: 'parent',
+                          studentId: (feeDueChild['id'] ?? feeDueChild['student_id']) as int?,
+                        )),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: VSColors.orange,
                         padding: const EdgeInsets.symmetric(vertical: 10),
@@ -212,18 +296,19 @@ class ParentDashboard extends StatelessWidget {
 }
 
 class _ActionBtn extends StatelessWidget {
-  const _ActionBtn({required this.label, required this.color});
+  const _ActionBtn({required this.label, required this.color, this.onTap});
   final String label;
   final Color color;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => Expanded(
     child: OutlinedButton(
-      onPressed: () {},
+      onPressed: onTap,
       style: OutlinedButton.styleFrom(
         padding: const EdgeInsets.symmetric(vertical: 8),
-        side: BorderSide(color: color.withOpacity(0.2)),
-        backgroundColor: color.withOpacity(0.07),
+        side: BorderSide(color: color.withValues(alpha: 0.2)),
+        backgroundColor: color.withValues(alpha: 0.07),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
       ),
       child: Text(label, style: GoogleFonts.outfit(

@@ -53,13 +53,13 @@ class VSGlowCard extends StatelessWidget {
             LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [VSColors.card, color.withOpacity(0.03)],
+              colors: [VSColors.card, color.withValues(alpha: 0.03)],
             ),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: color.withOpacity(0.13), width: 1),
+        border: Border.all(color: color.withValues(alpha: 0.13), width: 1),
         boxShadow: [
           BoxShadow(
-            color: color.withOpacity(0.04),
+            color: color.withValues(alpha: 0.04),
             blurRadius: 24,
             offset: const Offset(0, 4),
           ),

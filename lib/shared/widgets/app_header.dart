@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/vs_colors.dart';
 
-/// Sticky app header — VS logo + school name + Nepali date + notif bell + avatar
+/// Sticky app header — Shikshara logo + school name + Nepali date + notif bell + avatar
 class AppHeader extends StatelessWidget {
   const AppHeader({
     Key? key,
@@ -32,12 +32,12 @@ class AppHeader extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [VSColors.surface, VSColors.surface.withOpacity(0)],
+          colors: [VSColors.surface, VSColors.surface.withValues(alpha: 0)],
         ),
       ),
       child: Row(
         children: [
-          // VS Logo
+          // Shikshara Logo
           Container(
             width: 38, height: 38,
             decoration: BoxDecoration(
@@ -49,8 +49,8 @@ class AppHeader extends StatelessWidget {
               borderRadius: BorderRadius.circular(11),
             ),
             alignment: Alignment.center,
-            child: Text('VS', style: GoogleFonts.outfit(
-              fontSize: 13, fontWeight: FontWeight.w800, color: Colors.white,
+            child: Text('S', style: GoogleFonts.outfit(
+              fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white,
             )),
           ),
           const SizedBox(width: 10),
@@ -125,7 +125,7 @@ class AppHeader extends StatelessWidget {
                 ),
                 borderRadius: BorderRadius.circular(11),
                 border: Border.all(
-                  color: VSColors.teal.withOpacity(0.27), width: 1,
+                  color: VSColors.teal.withValues(alpha: 0.27), width: 1,
                 ),
               ),
               alignment: Alignment.center,

@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -8,35 +9,71 @@ import 'core/theme/app_theme.dart';
 import 'core/theme/vs_colors.dart';
 import 'features/auth/school_selector_screen.dart';
 import 'features/home/home_shell.dart';
+import 'features/notifications/notifications_screen.dart';
+
+// ── Global navigator key (used by FcmService for notification-tap routing) ──
+final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
+
+// ── Global theme notifier (used by SettingsScreen to switch theme at runtime) ─
+final ValueNotifier<ThemeMode> appThemeMode = ValueNotifier(ThemeMode.dark);
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Force dark status bar
+  // Firebase — must be initialised before using any Firebase service.
+  // NOTE: this requires google-services.json (Android) and
+  //       GoogleService-Info.plist (iOS) to be present in the native project.
+  //       For local dev without those files the call is a no-op on the Dart
+  //       side; push notifications simply won't arrive until the config files
+  //       are added.
+  try {
+    await Firebase.initializeApp();
+  } catch (_) {
+    // Firebase config files not present — continue without push notifications
+  }
+
+  // Load saved theme before first frame
+  final savedTheme = await VSStorage.getThemeMode();
+  appThemeMode.value = switch (savedTheme) {
+    'light'  => ThemeMode.light,
+    'dark'   => ThemeMode.dark,
+    _        => ThemeMode.system,
+  };
+
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.light,
   ));
 
-  // Portrait only
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
   ]);
 
-  runApp(const VidyaSetuApp());
+  runApp(const ShiksharaApp());
 }
 
-class VidyaSetuApp extends StatelessWidget {
-  const VidyaSetuApp({Key? key}) : super(key: key);
+class ShiksharaApp extends StatelessWidget {
+  const ShiksharaApp({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'VidyaSetu',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.dark,
-      home: const _SplashGate(),
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: appThemeMode,
+      builder: (_, mode, __) => MaterialApp(
+        title: 'Shikshara',
+        debugShowCheckedModeBanner: false,
+        navigatorKey: appNavigatorKey,
+        theme:      AppTheme.light,
+        darkTheme:  AppTheme.dark,
+        themeMode:  mode,
+        home: const _SplashGate(),
+        // Named routes used by FcmService for notification-tap navigation.
+        // These push a standalone screen on top of whatever is currently shown.
+        routes: {
+          '/notifications': (_) => const NotificationsScreen(),
+        },
+      ),
     );
   }
 }
@@ -69,10 +106,9 @@ class _SplashGateState extends State<_SplashGate> with SingleTickerProviderState
   }
 
   Future<void> _checkAuth() async {
-    // Wait for splash animation
     await Future.delayed(const Duration(milliseconds: 1600));
 
-    final token = await VSStorage.getToken();
+    final token     = await VSStorage.getToken();
     final subdomain = await VSStorage.getSubdomain();
 
     if (!mounted) return;
@@ -82,15 +118,13 @@ class _SplashGateState extends State<_SplashGate> with SingleTickerProviderState
       return;
     }
 
-    // Try to validate token
     try {
       final client = ApiClient(subdomain);
-      final data = await client.me();
-      final user = UserModel.fromJson(data['data'] ?? data);
+      final data   = await client.me();
+      final user   = UserModel.fromJson(data['data'] ?? data);
       if (!mounted) return;
       _navigate(HomeShell(user: user, subdomain: subdomain));
     } catch (e) {
-      // Token invalid — clear and go to login
       await VSStorage.clearAll();
       if (!mounted) return;
       _navigate(const SchoolSelectorScreen());
@@ -116,45 +150,45 @@ class _SplashGateState extends State<_SplashGate> with SingleTickerProviderState
         opacity: _fade,
         child: Center(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            // Logo mark
+            // App logo mark
             Container(
-              width: 80, height: 80,
+              width: 84, height: 84,
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [Color(0xFF00D4B4), Color(0xFF0891B2)],
                 ),
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(24),
                 boxShadow: [
                   BoxShadow(
-                    color: VSColors.teal.withOpacity(0.4),
-                    blurRadius: 24,
+                    color: VSColors.teal.withValues(alpha: 0.4),
+                    blurRadius: 28,
                     spreadRadius: 2,
                   ),
                 ],
               ),
               child: Center(
-                child: Text('VS', style: GoogleFonts.outfit(
-                  fontSize: 30, fontWeight: FontWeight.w900, color: Colors.black,
+                child: Text('S', style: GoogleFonts.outfit(
+                  fontSize: 38, fontWeight: FontWeight.w900, color: Colors.white,
                 )),
               ),
             ),
             const SizedBox(height: 20),
-            Text('VidyaSetu', style: GoogleFonts.outfit(
-              fontSize: 28, fontWeight: FontWeight.w900, color: VSColors.text,
+            Text('Shikshara', style: GoogleFonts.outfit(
+              fontSize: 30, fontWeight: FontWeight.w900, color: VSColors.text,
               letterSpacing: -0.5,
             )),
             const SizedBox(height: 4),
-            Text('Bridge of Education', style: GoogleFonts.outfit(
-              fontSize: 13, color: VSColors.sub, letterSpacing: 0.5,
+            Text('Run Your School, The Smart Way', style: GoogleFonts.outfit(
+              fontSize: 12, color: VSColors.sub, letterSpacing: 0.3,
             )),
-            const SizedBox(height: 40),
+            const SizedBox(height: 44),
             SizedBox(
-              width: 24, height: 24,
+              width: 22, height: 22,
               child: CircularProgressIndicator(
                 strokeWidth: 2.5,
-                valueColor: AlwaysStoppedAnimation(VSColors.teal.withOpacity(0.6)),
+                valueColor: AlwaysStoppedAnimation(VSColors.teal.withValues(alpha: 0.6)),
               ),
             ),
           ]),

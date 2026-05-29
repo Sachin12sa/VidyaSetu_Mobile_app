@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// VidyaSetu Design Tokens
-/// Source: vs-screens.jsx const VS = { ... }
+/// Shikshara Design Tokens
 class VSColors {
   VSColors._();
 
@@ -41,7 +40,7 @@ class VSColors {
 
   // ── Helpers ──────────────────────────────────────────────────
   static Color withAlpha(Color c, double opacity) =>
-      c.withOpacity(opacity);
+      c.withValues(alpha: opacity);
 }
 
 /// Role → accent colour mapping

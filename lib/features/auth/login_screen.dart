@@ -1,5 +1,7 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:local_auth/local_auth.dart';
 import '../../core/api/api_client.dart';
 import '../../core/models/user_model.dart';
 import '../../core/storage/secure_storage.dart';
@@ -15,15 +17,83 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _loginCtrl = TextEditingController();
-  final _passCtrl  = TextEditingController();
-  bool _showPass  = false;
-  bool _loading   = false;
+  final _loginCtrl  = TextEditingController();
+  final _passCtrl   = TextEditingController();
+  final _localAuth  = LocalAuthentication();
+  bool _showPass    = false;
+  bool _loading     = false;
+  bool _biometricAvailable = false;
+  bool _biometricEnabled   = false;
   String? _error;
 
   String get _abbr => widget.subdomain.length >= 2
       ? widget.subdomain.substring(0, 2).toUpperCase()
       : widget.subdomain.toUpperCase();
+
+  @override
+  void initState() {
+    super.initState();
+    _checkBiometric();
+  }
+
+  Future<void> _checkBiometric() async {
+    try {
+      final canCheck = await _localAuth.canCheckBiometrics;
+      final isSupported = await _localAuth.isDeviceSupported();
+      final enabled = await VSStorage.isBiometricEnabled();
+      if (mounted) {
+        setState(() {
+          _biometricAvailable = canCheck && isSupported;
+          _biometricEnabled   = enabled;
+        });
+        // Auto-trigger biometric if enabled and token exists
+        if (_biometricEnabled && _biometricAvailable) {
+          final token = await VSStorage.getToken();
+          if (token != null && mounted) {
+            _biometricLogin();
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _biometricLogin() async {
+    try {
+      final authenticated = await _localAuth.authenticate(
+        localizedReason: 'Use your fingerprint or Face ID to sign in to Shikshara',
+        options: const AuthenticationOptions(
+          stickyAuth: true,
+          biometricOnly: false,
+        ),
+      );
+      if (!authenticated || !mounted) return;
+
+      // Biometric passed — use stored token to load user
+      setState(() => _loading = true);
+      final token = await VSStorage.getToken();
+      final subdomain = await VSStorage.getSubdomain() ?? widget.subdomain;
+      if (token == null) {
+        setState(() { _error = 'No saved session. Please log in with your password.'; _loading = false; });
+        return;
+      }
+      final client = ApiClient(subdomain);
+      final res = await client.me();
+      if (res['success'] == true || res['data'] != null) {
+        final data = (res['data'] ?? res) as Map<String, dynamic>;
+        final user = UserModel.fromJson(data);
+        if (!mounted) return;
+        Navigator.pushReplacement(context, MaterialPageRoute(
+          builder: (_) => HomeShell(user: user, subdomain: subdomain),
+        ));
+      } else {
+        // Token expired — clear it so user logs in normally
+        await VSStorage.deleteToken();
+        if (mounted) setState(() { _error = 'Session expired. Please log in again.'; _loading = false; });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
 
   Future<void> _login() async {
     if (_loginCtrl.text.isEmpty || _passCtrl.text.isEmpty) return;
@@ -41,7 +111,14 @@ class _LoginScreenState extends State<LoginScreen> {
         final user    = UserModel.fromJson(payload['user'] as Map<String, dynamic>);
         await VSStorage.saveToken(token);
         await VSStorage.saveSubdomain(widget.subdomain);
+        // Cache school name for header display
+        final sn = (payload['user'] as Map<String, dynamic>?)?['school_name'] as String?;
+        if (sn != null && sn.isNotEmpty) await VSStorage.saveSchoolName(sn);
         if (!mounted) return;
+        // Offer biometric setup on first successful login
+        if (_biometricAvailable && !_biometricEnabled) {
+          _askEnableBiometric();
+        }
         Navigator.pushReplacement(context, MaterialPageRoute(
           builder: (_) => HomeShell(
             user: user,
@@ -51,6 +128,35 @@ class _LoginScreenState extends State<LoginScreen> {
       } else {
         setState(() { _error = res['message'] as String? ?? 'Login failed'; });
       }
+    } on DioException catch (e) {
+      String message;
+      final code = e.response?.statusCode;
+      final data = e.response?.data;
+      String? serverMessage;
+      if (data is Map<String, dynamic>) {
+        final m = data['message'];
+        if (m is String) serverMessage = m;
+      }
+      if (e.type == DioExceptionType.connectionTimeout ||
+          e.type == DioExceptionType.receiveTimeout) {
+        message = 'Request timed out. Check your connection and try again.';
+      } else if (e.type == DioExceptionType.connectionError ||
+          e.error.toString().contains('SocketException') ||
+          e.error.toString().contains('Connection refused')) {
+        message = 'Cannot reach server. Is Herd running and on the same network?';
+      } else if (code == 401 || code == 403) {
+        message = serverMessage ?? 'Wrong credentials or account deactivated.';
+      } else if (code != null && code >= 500) {
+        message = serverMessage ??
+            'Server error ($code). Check Laravel logs (storage/logs) or the login API route.';
+      } else if (code == 422 && serverMessage != null) {
+        message = serverMessage;
+      } else if (serverMessage != null) {
+        message = serverMessage;
+      } else {
+        message = 'Could not sign in (${code ?? e.type.name}).';
+      }
+      setState(() => _error = message);
     } on Exception catch (e) {
       final msg = e.toString();
       if (msg.contains('SocketException') || msg.contains('Connection refused')) {
@@ -63,6 +169,40 @@ class _LoginScreenState extends State<LoginScreen> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  void _askEnableBiometric() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      showDialog(
+        context: context,
+        builder: (_) => AlertDialog(
+          backgroundColor: VSColors.card,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Text('Enable Fingerprint Login?', style: GoogleFonts.outfit(
+            fontSize: 16, fontWeight: FontWeight.w700, color: VSColors.text,
+          )),
+          content: Text('Sign in next time with just your fingerprint or Face ID.',
+            style: GoogleFonts.outfit(fontSize: 13, color: VSColors.sub)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text('Not now', style: GoogleFonts.outfit(color: VSColors.muted)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: VSColors.teal, elevation: 0),
+              onPressed: () async {
+                await VSStorage.setBiometricEnabled(true);
+                if (mounted) Navigator.pop(context);
+              },
+              child: Text('Enable', style: GoogleFonts.outfit(
+                color: Colors.black, fontWeight: FontWeight.w700,
+              )),
+            ),
+          ],
+        ),
+      );
+    });
   }
 
   @override
@@ -86,7 +226,7 @@ class _LoginScreenState extends State<LoginScreen> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: RadialGradient(colors: [
-                  VSColors.teal.withOpacity(0.08),
+                  VSColors.teal.withValues(alpha: 0.08),
                   Colors.transparent,
                 ]),
               ),
@@ -160,7 +300,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   decoration: BoxDecoration(
                     color: VSColors.redBg,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: VSColors.red.withOpacity(0.3)),
+                    border: Border.all(color: VSColors.red.withValues(alpha: 0.3)),
                   ),
                   child: Text(_error!, style: GoogleFonts.outfit(
                     fontSize: 12, color: VSColors.red,
@@ -212,18 +352,25 @@ class _LoginScreenState extends State<LoginScreen> {
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
-                  onPressed: () {/* TODO: biometric via local_auth */},
+                  onPressed: _biometricAvailable ? _biometricLogin : null,
                   style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: VSColors.border),
+                    side: BorderSide(color: _biometricAvailable ? VSColors.teal : VSColors.border),
                     padding: const EdgeInsets.symmetric(vertical: 13),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
-                  icon: const Icon(Icons.fingerprint, color: VSColors.sub),
-                  label: Text('Face ID / Fingerprint', style: GoogleFonts.outfit(
-                    fontSize: 14, fontWeight: FontWeight.w600, color: VSColors.sub,
-                  )),
+                  icon: Icon(Icons.fingerprint,
+                    color: _biometricAvailable ? VSColors.teal : VSColors.muted),
+                  label: Text(
+                    _biometricAvailable
+                      ? (_biometricEnabled ? 'Sign in with Fingerprint / Face ID' : 'Face ID / Fingerprint')
+                      : 'Biometric not available',
+                    style: GoogleFonts.outfit(
+                      fontSize: 14, fontWeight: FontWeight.w600,
+                      color: _biometricAvailable ? VSColors.teal : VSColors.muted,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: 24),

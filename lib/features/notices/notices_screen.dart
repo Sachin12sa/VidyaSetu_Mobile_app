@@ -8,6 +8,22 @@ import '../../shared/widgets/vs_pill.dart';
 import '../../shared/widgets/vs_section_label.dart';
 import 'notice_detail_screen.dart';
 
+/// Strip HTML tags and decode basic entities so the body renders as plain text.
+String _plainText(String html) {
+  return html
+      .replaceAll(RegExp(r'<br\s*/?>',  caseSensitive: false), '\n')
+      .replaceAll(RegExp(r'<p[^>]*>',   caseSensitive: false), '')
+      .replaceAll(RegExp(r'</p>',        caseSensitive: false), '\n')
+      .replaceAll(RegExp(r'<[^>]+>'), '')
+      .replaceAll('&amp;',  '&')
+      .replaceAll('&lt;',   '<')
+      .replaceAll('&gt;',   '>')
+      .replaceAll('&nbsp;', ' ')
+      .replaceAll('&quot;', '"')
+      .replaceAll(RegExp(r'\n{3,}'), '\n\n')
+      .trim();
+}
+
 class NoticesScreen extends StatefulWidget {
   final String role;
   const NoticesScreen({Key? key, this.role = 'student'}) : super(key: key);
@@ -19,14 +35,139 @@ class NoticesScreen extends StatefulWidget {
 class _NoticesScreenState extends State<NoticesScreen> {
   int _tab = 0;
   final _tabs = ['All', 'School', 'Class', 'Urgent'];
+  // Bump to refresh after posting
+  int _refreshKey = 0;
 
   bool get _canPost =>
       widget.role == 'teacher' || widget.role == 'admin' || widget.role == 'principal';
+
+  void _showPostDialog(BuildContext context) {
+    final client = VSScope.of(context).client;
+    final titleCtrl = TextEditingController();
+    final msgCtrl   = TextEditingController();
+    bool posting = false;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: VSColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetCtx) => StatefulBuilder(
+        builder: (sheetCtx, setSheet) => Padding(
+          padding: EdgeInsets.only(
+            left: 20, right: 20, top: 20,
+            bottom: MediaQuery.of(sheetCtx).viewInsets.bottom + 24,
+          ),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Text('Post a Notice', style: GoogleFonts.outfit(
+                fontSize: 16, fontWeight: FontWeight.w800, color: VSColors.text,
+              )),
+              const Spacer(),
+              GestureDetector(
+                onTap: () => Navigator.pop(sheetCtx),
+                child: const Icon(Icons.close, color: VSColors.muted, size: 20),
+              ),
+            ]),
+            const SizedBox(height: 16),
+            Text('TITLE', style: GoogleFonts.outfit(
+              fontSize: 10, fontWeight: FontWeight.w700, color: VSColors.sub, letterSpacing: 0.8,
+            )),
+            const SizedBox(height: 6),
+            Container(
+              decoration: BoxDecoration(
+                color: VSColors.card,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: VSColors.border),
+              ),
+              child: TextField(
+                controller: titleCtrl,
+                style: GoogleFonts.outfit(fontSize: 13, color: VSColors.text),
+                decoration: InputDecoration(
+                  hintText: 'Notice title…',
+                  hintStyle: GoogleFonts.outfit(color: VSColors.muted, fontSize: 13),
+                  border: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text('MESSAGE', style: GoogleFonts.outfit(
+              fontSize: 10, fontWeight: FontWeight.w700, color: VSColors.sub, letterSpacing: 0.8,
+            )),
+            const SizedBox(height: 6),
+            Container(
+              decoration: BoxDecoration(
+                color: VSColors.card,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: VSColors.border),
+              ),
+              child: TextField(
+                controller: msgCtrl,
+                maxLines: 4,
+                style: GoogleFonts.outfit(fontSize: 13, color: VSColors.text),
+                decoration: InputDecoration(
+                  hintText: 'Write your notice here…',
+                  hintStyle: GoogleFonts.outfit(color: VSColors.muted, fontSize: 13),
+                  border: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: posting ? null : () async {
+                  if (titleCtrl.text.trim().isEmpty || msgCtrl.text.trim().isEmpty) return;
+                  setSheet(() => posting = true);
+                  try {
+                    await client.postNotice(
+                      title: titleCtrl.text.trim(),
+                      message: msgCtrl.text.trim(),
+                    );
+                    if (sheetCtx.mounted) Navigator.pop(sheetCtx);
+                    if (context.mounted) {
+                      setState(() => _refreshKey++);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Notice posted!'), backgroundColor: VSColors.green),
+                      );
+                    }
+                  } catch (e) {
+                    setSheet(() => posting = false);
+                    if (sheetCtx.mounted) {
+                      ScaffoldMessenger.of(sheetCtx).showSnackBar(
+                        SnackBar(content: Text('Failed: $e')),
+                      );
+                    }
+                  }
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: VSColors.teal,
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+                  elevation: 0,
+                ),
+                child: posting
+                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
+                    : Text('Post Notice', style: GoogleFonts.outfit(
+                        fontSize: 14, fontWeight: FontWeight.w700, color: Colors.black,
+                      )),
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final client = VSScope.of(context).client;
     return VSFutureScreen<Map<String, dynamic>>(
+      key: ValueKey(_refreshKey),
       future: () => client.notices(),
       skeletonRows: 4,
       builder: (res) {
@@ -51,13 +192,13 @@ class _NoticesScreenState extends State<NoticesScreen> {
               Expanded(child: VSSectionLabel(label: _canPost ? 'Notice Board' : 'Notices')),
               if (_canPost)
                 GestureDetector(
-                  onTap: () {},
+                  onTap: () => _showPostDialog(context),
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
-                      color: VSColors.teal.withOpacity(0.13),
+                      color: VSColors.teal.withValues(alpha: 0.13),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: VSColors.teal.withOpacity(0.2)),
+                      border: Border.all(color: VSColors.teal.withValues(alpha: 0.2)),
                     ),
                     child: Text('+ Post', style: GoogleFonts.outfit(
                       fontSize: 12, fontWeight: FontWeight.w700, color: VSColors.teal,
@@ -75,9 +216,9 @@ class _NoticesScreenState extends State<NoticesScreen> {
                   margin: const EdgeInsets.only(right: 8),
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
-                    color: active ? VSColors.teal.withOpacity(0.15) : VSColors.card,
+                    color: active ? VSColors.teal.withValues(alpha: 0.15) : VSColors.card,
                     borderRadius: BorderRadius.circular(99),
-                    border: Border.all(color: active ? VSColors.teal.withOpacity(0.4) : VSColors.border),
+                    border: Border.all(color: active ? VSColors.teal.withValues(alpha: 0.4) : VSColors.border),
                   ),
                   child: Text(e.value, style: GoogleFonts.outfit(
                     fontSize: 12, fontWeight: FontWeight.w600,
@@ -99,8 +240,8 @@ class _NoticesScreenState extends State<NoticesScreen> {
               ...filtered.map((n) {
                 final id       = n['id'];
                 final title    = (n['title'] ?? '').toString();
-                final body     = (n['body'] ?? n['content'] ?? n['description'] ?? '').toString();
-                final date     = (n['date'] ?? n['created_at'] ?? '').toString();
+                final body     = _plainText((n['body'] ?? n['message'] ?? n['content'] ?? n['description'] ?? '').toString());
+                final date     = (n['notice_date'] ?? n['date'] ?? n['created_at'] ?? '').toString();
                 final category = (n['category'] ?? n['type'] ?? 'General').toString();
                 final urgent   = (n['is_urgent'] ?? n['urgent'] ?? false) == true;
 
@@ -113,9 +254,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
 
                 return GestureDetector(
                   onTap: id != null ? () {
-                    Navigator.push(context, MaterialPageRoute(
-                      builder: (_) => NoticeDetailScreen(noticeId: id as int, title: title),
-                    ));
+                    VSScope.push(context, NoticeDetailScreen(noticeId: id as int, title: title));
                   } : null,
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: 10),
@@ -126,7 +265,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
                           Container(
                             width: 32, height: 32,
                             decoration: BoxDecoration(
-                              color: noticeColor.withOpacity(0.13),
+                              color: noticeColor.withValues(alpha: 0.13),
                               borderRadius: BorderRadius.circular(9),
                             ),
                             child: Center(child: Text(noticeIcon, style: const TextStyle(fontSize: 16))),

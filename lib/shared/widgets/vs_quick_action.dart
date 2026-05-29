@@ -28,9 +28,9 @@ class VSQuickAction extends StatelessWidget {
               width: 50,
               height: 50,
               decoration: BoxDecoration(
-                color: color.withOpacity(0.09),
+                color: color.withValues(alpha: 0.09),
                 borderRadius: BorderRadius.circular(15),
-                border: Border.all(color: color.withOpacity(0.2), width: 1),
+                border: Border.all(color: color.withValues(alpha: 0.2), width: 1),
               ),
               child: Icon(icon, color: color, size: 22),
             ),

@@ -5,9 +5,31 @@ import '../../core/theme/vs_colors.dart';
 import '../../shared/widgets/vs_future.dart';
 import '../../shared/widgets/vs_pill.dart';
 
+String _plainText(String html) {
+  return html
+      .replaceAll(RegExp(r'<br\s*/?>',  caseSensitive: false), '\n')
+      .replaceAll(RegExp(r'<p[^>]*>',   caseSensitive: false), '')
+      .replaceAll(RegExp(r'</p>',        caseSensitive: false), '\n')
+      .replaceAll(RegExp(r'<[^>]+>'), '')
+      .replaceAll('&amp;',  '&')
+      .replaceAll('&lt;',   '<')
+      .replaceAll('&gt;',   '>')
+      .replaceAll('&nbsp;', ' ')
+      .replaceAll('&quot;', '"')
+      .replaceAll(RegExp(r'\n{3,}'), '\n\n')
+      .trim();
+}
+
 class NoticeDetailScreen extends StatelessWidget {
-  const NoticeDetailScreen({Key? key, required this.noticeId, this.previewData}) : super(key: key);
+  const NoticeDetailScreen({
+    Key? key,
+    required this.noticeId,
+    this.title,
+    this.previewData,
+  }) : super(key: key);
   final int noticeId;
+  /// Optional title shown in AppBar while the detail is loading
+  final String? title;
   /// Optional: pass pre-loaded summary data to show immediately while detail loads
   final Map<String, dynamic>? previewData;
 
@@ -23,7 +45,7 @@ class NoticeDetailScreen extends StatelessWidget {
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: VSColors.text),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Text('Notice', style: GoogleFonts.outfit(
+        title: Text(title ?? 'Notice', style: GoogleFonts.outfit(
           fontSize: 16, fontWeight: FontWeight.w700, color: VSColors.text,
         )),
         centerTitle: false,
@@ -57,7 +79,7 @@ class _NoticeDetailBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final title    = notice['title'] ?? 'Notice';
-    final body     = notice['body'] ?? notice['content'] ?? notice['description'] ?? '';
+    final body     = _plainText((notice['body'] ?? notice['content'] ?? notice['description'] ?? '').toString());
     final category = notice['category'] ?? notice['type'] ?? 'general';
     final date     = notice['published_at'] ?? notice['created_at'] ?? '';
     final author   = notice['author'] ?? notice['created_by'] ?? '';

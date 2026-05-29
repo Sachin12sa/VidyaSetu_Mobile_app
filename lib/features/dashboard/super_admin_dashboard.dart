@@ -48,14 +48,14 @@ class SuperAdminDashboard extends StatelessWidget {
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('Super Admin 🛡', style: GoogleFonts.outfit(
-                  fontSize: 13, color: const Color(0xFFC084FC).withOpacity(0.6),
+                  fontSize: 13, color: const Color(0xFFC084FC).withValues(alpha: 0.6),
                 )),
                 Text(user.name, style: GoogleFonts.outfit(
                   fontSize: 20, fontWeight: FontWeight.w800, color: VSColors.text,
                 )),
                 const SizedBox(height: 8),
                 Row(children: const [
-                  VSPill(label: '⚡ VidyaSetu Admin', color: _accent),
+                  VSPill(label: '⚡ Shikshara Admin', color: _accent),
                   SizedBox(width: 6),
                   VSPill(label: 'All Schools', color: VSColors.teal),
                 ]),
@@ -138,7 +138,7 @@ class SuperAdminDashboard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(4),
                           child: LinearProgressIndicator(
                             value: total == 0 ? 0 : countNum / total,
-                            backgroundColor: _accent.withOpacity(0.1),
+                            backgroundColor: _accent.withValues(alpha: 0.1),
                             valueColor: const AlwaysStoppedAnimation(_accent),
                             minHeight: 5,
                           ),
@@ -181,9 +181,9 @@ class SuperAdminDashboard extends StatelessWidget {
                       Container(
                         width: 38, height: 38,
                         decoration: BoxDecoration(
-                          color: statusColor.withOpacity(0.13),
+                          color: statusColor.withValues(alpha: 0.13),
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: statusColor.withOpacity(0.2)),
+                          border: Border.all(color: statusColor.withValues(alpha: 0.2)),
                         ),
                         alignment: Alignment.center,
                         child: Text(initials, style: GoogleFonts.outfit(

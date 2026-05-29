@@ -19,6 +19,7 @@ class UserModel {
   final String? admissionNumber;
   final String? mobileNumber;
   final int status;
+  final String? schoolName;
 
   const UserModel({
     required this.id,
@@ -38,6 +39,7 @@ class UserModel {
     this.admissionNumber,
     this.mobileNumber,
     required this.status,
+    this.schoolName,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
@@ -59,6 +61,7 @@ class UserModel {
       admissionNumber:  json['admission_number'] as String?,
       mobileNumber:     json['mobile_number'] as String?,
       status:           (json['status'] as num?)?.toInt() ?? 1,
+      schoolName:       json['school_name'] as String?,
     );
   }
 

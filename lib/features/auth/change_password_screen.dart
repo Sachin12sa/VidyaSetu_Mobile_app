@@ -125,7 +125,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               decoration: BoxDecoration(
                 color: VSColors.tealBg,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: VSColors.teal.withOpacity(0.3)),
+                border: Border.all(color: VSColors.teal.withValues(alpha: 0.3)),
               ),
               child: const Icon(Icons.lock_outline_rounded, color: VSColors.teal, size: 28),
             ),
@@ -193,7 +193,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               decoration: BoxDecoration(
                 color: VSColors.redBg,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: VSColors.red.withOpacity(0.3)),
+                border: Border.all(color: VSColors.red.withValues(alpha: 0.3)),
               ),
               child: Text(_error!, style: GoogleFonts.outfit(fontSize: 12, color: VSColors.red)),
             ),
@@ -206,7 +206,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               decoration: BoxDecoration(
                 color: VSColors.greenBg,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: VSColors.green.withOpacity(0.3)),
+                border: Border.all(color: VSColors.green.withValues(alpha: 0.3)),
               ),
               child: Row(children: [
                 const Icon(Icons.check_circle_outline, color: VSColors.green, size: 16),

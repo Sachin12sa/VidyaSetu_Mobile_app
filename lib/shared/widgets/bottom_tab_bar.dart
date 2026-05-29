@@ -18,59 +18,59 @@ List<VSTabItem> tabsForRole(String role) {
   switch (role) {
     case 'student':
       return const [
-        VSTabItem(id: 'home',       label: 'Home',     icon: Icons.home_outlined),
-        VSTabItem(id: 'attendance', label: 'Attend.',  icon: Icons.checklist_outlined),
-        VSTabItem(id: 'fees',       label: 'Fees',     icon: Icons.account_balance_wallet_outlined),
-        VSTabItem(id: 'results',    label: 'Results',  icon: Icons.military_tech_outlined),
-        VSTabItem(id: 'notices',    label: 'Notices',  icon: Icons.chat_bubble_outline),
+        VSTabItem(id: 'home',      label: 'Home',      icon: Icons.home_outlined),
+        VSTabItem(id: 'homework',  label: 'Tasks',     icon: Icons.assignment_outlined),
+        VSTabItem(id: 'fees',      label: 'Fees',      icon: Icons.account_balance_wallet_outlined),
+        VSTabItem(id: 'timetable', label: 'Timetable', icon: Icons.calendar_month_outlined),
+        VSTabItem(id: 'notices',   label: 'Notices',   icon: Icons.campaign_outlined),
       ];
     case 'parent':
       return const [
         VSTabItem(id: 'home',       label: 'Home',     icon: Icons.home_outlined),
         VSTabItem(id: 'attendance', label: 'Attend.',  icon: Icons.checklist_outlined),
         VSTabItem(id: 'fees',       label: 'Fees',     icon: Icons.account_balance_wallet_outlined),
-        VSTabItem(id: 'notices',    label: 'Notices',  icon: Icons.chat_bubble_outline),
+        VSTabItem(id: 'chat',       label: 'Chat',     icon: Icons.chat_bubble_outline),
         VSTabItem(id: 'profile',    label: 'Profile',  icon: Icons.person_outline),
       ];
     case 'teacher':
       return const [
         VSTabItem(id: 'home',       label: 'Home',     icon: Icons.home_outlined),
+        VSTabItem(id: 'homework',   label: 'Tasks',    icon: Icons.assignment_outlined),
         VSTabItem(id: 'attendance', label: 'Attend.',  icon: Icons.checklist_outlined),
-        VSTabItem(id: 'timetable',  label: 'Timetable',icon: Icons.calendar_month_outlined),
-        VSTabItem(id: 'homework',   label: 'Homework', icon: Icons.description_outlined),
-        VSTabItem(id: 'profile',    label: 'Profile',  icon: Icons.person_outline),
+        VSTabItem(id: 'chat',       label: 'Chat',     icon: Icons.chat_bubble_outline),
+        VSTabItem(id: 'settings',   label: 'Settings', icon: Icons.settings_outlined),
       ];
     case 'admin':
       return const [
-        VSTabItem(id: 'home',       label: 'Home',     icon: Icons.home_outlined),
-        VSTabItem(id: 'attendance', label: 'Students', icon: Icons.people_outline),
-        VSTabItem(id: 'fees',       label: 'Finance',  icon: Icons.receipt_long_outlined),
-        VSTabItem(id: 'notices',    label: 'Reports',  icon: Icons.bar_chart_outlined),
-        VSTabItem(id: 'profile',    label: 'Settings', icon: Icons.settings_outlined),
+        VSTabItem(id: 'home',           label: 'Home',    icon: Icons.home_outlined),
+        VSTabItem(id: 'students',       label: 'Students',icon: Icons.people_outline),
+        VSTabItem(id: 'admin_people',   label: 'Staff',   icon: Icons.badge_outlined),
+        VSTabItem(id: 'admin_leave',    label: 'Approvals',icon: Icons.fact_check_outlined),
+        VSTabItem(id: 'admin_notices',  label: 'Notices', icon: Icons.campaign_outlined),
       ];
     case 'principal':
       return const [
         VSTabItem(id: 'home',       label: 'Overview', icon: Icons.home_outlined),
+        VSTabItem(id: 'homework',   label: 'Tasks',    icon: Icons.assignment_outlined),
         VSTabItem(id: 'attendance', label: 'Attend.',  icon: Icons.checklist_outlined),
-        VSTabItem(id: 'fees',       label: 'Fees',     icon: Icons.account_balance_wallet_outlined),
-        VSTabItem(id: 'notices',    label: 'Notices',  icon: Icons.chat_bubble_outline),
-        VSTabItem(id: 'profile',    label: 'Profile',  icon: Icons.person_outline),
+        VSTabItem(id: 'leave',      label: 'Leave',    icon: Icons.event_busy_outlined),
+        VSTabItem(id: 'settings',   label: 'Settings', icon: Icons.settings_outlined),
       ];
     case 'librarian':
       return const [
         VSTabItem(id: 'home',       label: 'Home',    icon: Icons.home_outlined),
-        VSTabItem(id: 'attendance', label: 'Issue',   icon: Icons.menu_book_outlined),
-        VSTabItem(id: 'timetable',  label: 'Catalog', icon: Icons.search_outlined),
-        VSTabItem(id: 'notices',    label: 'Overdue', icon: Icons.warning_amber_outlined),
-        VSTabItem(id: 'profile',    label: 'Profile', icon: Icons.person_outline),
+        VSTabItem(id: 'library',    label: 'Books',   icon: Icons.menu_book_outlined),
+        VSTabItem(id: 'leave',      label: 'Leave',   icon: Icons.event_busy_outlined),
+        VSTabItem(id: 'payslip',    label: 'Payslip', icon: Icons.receipt_long_outlined),
+        VSTabItem(id: 'settings',   label: 'Settings',icon: Icons.settings_outlined),
       ];
     case 'accountant':
       return const [
-        VSTabItem(id: 'home',      label: 'Home',    icon: Icons.home_outlined),
-        VSTabItem(id: 'fees',      label: 'Fees',    icon: Icons.account_balance_wallet_outlined),
-        VSTabItem(id: 'notices',   label: 'Expenses',icon: Icons.receipt_outlined),
-        VSTabItem(id: 'timetable', label: 'Payroll', icon: Icons.people_outline),
-        VSTabItem(id: 'profile',   label: 'Reports', icon: Icons.bar_chart_outlined),
+        VSTabItem(id: 'home',    label: 'Home',    icon: Icons.home_outlined),
+        VSTabItem(id: 'fees',    label: 'Fees',    icon: Icons.account_balance_wallet_outlined),
+        VSTabItem(id: 'notices', label: 'Notices', icon: Icons.chat_bubble_outline),
+        VSTabItem(id: 'payslip', label: 'Payslip', icon: Icons.receipt_long_outlined),
+        VSTabItem(id: 'profile', label: 'Profile', icon: Icons.person_outline),
       ];
     case 'receptionist':
       return const [
@@ -82,10 +82,11 @@ List<VSTabItem> tabsForRole(String role) {
       ];
     case 'general_staff':
       return const [
-        VSTabItem(id: 'home',      label: 'Home',    icon: Icons.home_outlined),
-        VSTabItem(id: 'notices',   label: 'Notices', icon: Icons.chat_bubble_outline),
-        VSTabItem(id: 'timetable', label: 'Schedule',icon: Icons.calendar_month_outlined),
-        VSTabItem(id: 'profile',   label: 'Profile', icon: Icons.person_outline),
+        VSTabItem(id: 'home',     label: 'Home',    icon: Icons.home_outlined),
+        VSTabItem(id: 'notices',  label: 'Notices', icon: Icons.chat_bubble_outline),
+        VSTabItem(id: 'leave',    label: 'Leave',   icon: Icons.event_busy_outlined),
+        VSTabItem(id: 'payslip',  label: 'Payslip', icon: Icons.receipt_long_outlined),
+        VSTabItem(id: 'settings', label: 'Settings',icon: Icons.settings_outlined),
       ];
     case 'superadmin':
       return const [
@@ -140,7 +141,7 @@ class VSBottomTabBar extends StatelessWidget {
                     width: 34, height: 26,
                     decoration: BoxDecoration(
                       color: isActive
-                          ? accentColor.withOpacity(0.11)
+                          ? accentColor.withValues(alpha: 0.11)
                           : Colors.transparent,
                       borderRadius: BorderRadius.circular(8),
                     ),

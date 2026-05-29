@@ -15,7 +15,20 @@ class StudentsScreen extends StatefulWidget {
 
 class _StudentsScreenState extends State<StudentsScreen> {
   final _searchCtrl = TextEditingController();
-  String _query = '';
+  String _query        = '';
+  int    _refreshKey   = 0;
+
+  // Filter state
+  int? _selectedClassId;
+  int? _selectedSectionId;
+  List _classList = [];   // [{id, name, sections:[{id, name}]}]
+  bool _classesLoaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadClasses();
+  }
 
   @override
   void dispose() {
@@ -23,15 +36,51 @@ class _StudentsScreenState extends State<StudentsScreen> {
     super.dispose();
   }
 
+  Future<void> _loadClasses() async {
+    try {
+      final res   = await VSScope.of(context).client.classesList();
+      final data  = (res['data'] ?? {}) as Map<String, dynamic>;
+      final list  = (data['classes'] ?? []) as List;
+      if (mounted) setState(() { _classList = list; _classesLoaded = true; });
+    } catch (_) {
+      if (mounted) setState(() => _classesLoaded = true);
+    }
+  }
+
+  List get _sectionsForClass {
+    if (_selectedClassId == null) return [];
+    final cls = _classList.firstWhere(
+      (c) => c['id'] == _selectedClassId, orElse: () => null);
+    return cls != null ? (cls['sections'] ?? []) as List : [];
+  }
+
+  void _selectClass(int? id) {
+    setState(() {
+      _selectedClassId   = id;
+      _selectedSectionId = null;   // reset section when class changes
+      _refreshKey++;
+    });
+  }
+
+  void _selectSection(int? id) {
+    setState(() {
+      _selectedSectionId = id;
+      _refreshKey++;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final client = VSScope.of(context).client;
+    final client  = VSScope.of(context).client;
+    final sections = _sectionsForClass;
+
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const VSSectionLabel(label: 'STUDENTS'),
           const SizedBox(height: 12),
+
           // Search bar
           Container(
             decoration: BoxDecoration(
@@ -47,7 +96,10 @@ class _StudentsScreenState extends State<StudentsScreen> {
               Expanded(
                 child: TextField(
                   controller: _searchCtrl,
-                  onChanged: (v) => setState(() => _query = v.toLowerCase()),
+                  onChanged: (v) => setState(() {
+                    _query = v.toLowerCase();
+                    _refreshKey++;
+                  }),
                   style: GoogleFonts.outfit(fontSize: 13, color: VSColors.text),
                   decoration: InputDecoration(
                     hintText: 'Search by name or admission no.',
@@ -59,7 +111,10 @@ class _StudentsScreenState extends State<StudentsScreen> {
               ),
               if (_query.isNotEmpty)
                 GestureDetector(
-                  onTap: () { _searchCtrl.clear(); setState(() => _query = ''); },
+                  onTap: () {
+                    _searchCtrl.clear();
+                    setState(() { _query = ''; _refreshKey++; });
+                  },
                   child: const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 12),
                     child: Icon(Icons.close_rounded, color: VSColors.muted, size: 16),
@@ -67,27 +122,106 @@ class _StudentsScreenState extends State<StudentsScreen> {
                 ),
             ]),
           ),
-          const SizedBox(height: 16),
+
+          // ── Class filter chips ───────────────────────────────────────
+          if (_classesLoaded && _classList.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 32,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: _classList.length + 1,   // +1 for "All" chip
+                separatorBuilder: (_, __) => const SizedBox(width: 6),
+                itemBuilder: (_, i) {
+                  if (i == 0) {
+                    // "All" chip
+                    final active = _selectedClassId == null;
+                    return _FilterChip(
+                      label: 'All',
+                      active: active,
+                      color: VSColors.teal,
+                      onTap: () => _selectClass(null),
+                    );
+                  }
+                  final cls    = _classList[i - 1];
+                  final id     = cls['id'] as int;
+                  final active = _selectedClassId == id;
+                  return _FilterChip(
+                    label: cls['name'].toString(),
+                    active: active,
+                    color: VSColors.blue,
+                    onTap: () => _selectClass(active ? null : id),
+                  );
+                },
+              ),
+            ),
+
+            // ── Section sub-chips (show only when a class is selected) ──
+            if (sections.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              SizedBox(
+                height: 28,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: sections.length + 1,
+                  separatorBuilder: (_, __) => const SizedBox(width: 5),
+                  itemBuilder: (_, i) {
+                    if (i == 0) {
+                      return _FilterChip(
+                        label: 'All Sections',
+                        active: _selectedSectionId == null,
+                        color: VSColors.teal,
+                        small: true,
+                        onTap: () => _selectSection(null),
+                      );
+                    }
+                    final sec    = sections[i - 1];
+                    final id     = sec['id'] as int;
+                    final active = _selectedSectionId == id;
+                    return _FilterChip(
+                      label: sec['name'].toString(),
+                      active: active,
+                      color: VSColors.orange,
+                      small: true,
+                      onTap: () => _selectSection(active ? null : id),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ],
+
+          const SizedBox(height: 12),
         ]),
       ),
+
+      // ── Student list ────────────────────────────────────────────────
       VSFutureScreen<Map<String, dynamic>>(
-        future: () => client.students(),
+        key: ValueKey(_refreshKey),
+        future: () => client.students(
+          classId:   _selectedClassId,
+          sectionId: _selectedSectionId,
+          name:      _query.isEmpty ? null : _query,
+        ),
         skeletonRows: 8,
         builder: (res) {
-          final all = (res['data'] ?? []) as List;
-          final filtered = _query.isEmpty
-              ? all
-              : all.where((s) {
-                  final name  = (s['name'] ?? '').toString().toLowerCase();
-                  final admNo = (s['admission_number'] ?? '').toString().toLowerCase();
-                  return name.contains(_query) || admNo.contains(_query);
-                }).toList();
+          // Backend returns paginator: { data: { data: [...students...], total: N } }
+          final rawData = res['data'];
+          final all = (rawData is List
+              ? rawData
+              : (rawData is Map
+                  ? (rawData['data'] ?? rawData['students'] ?? [])
+                  : [])) as List;
 
-          if (filtered.isEmpty) {
-            return const VSEmptyState(
+          // Client-side text filter only when no server-side name filter is active
+          // (server handles it when _query is passed as query param)
+          if (all.isEmpty) {
+            return VSEmptyState(
               icon: Icons.people_outline,
-              title: 'No students found',
-              subtitle: 'Try a different search term',
+              title: _selectedClassId != null ? 'No students in this class' : 'No students found',
+              subtitle: _query.isNotEmpty
+                  ? 'Try a different name'
+                  : 'Students will appear here once enrolled',
             );
           }
 
@@ -96,11 +230,34 @@ class _StudentsScreenState extends State<StudentsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('${filtered.length} students', style: GoogleFonts.outfit(
-                  fontSize: 11, color: VSColors.muted,
-                )),
+                Row(children: [
+                  Text('${all.length} students', style: GoogleFonts.outfit(
+                    fontSize: 11, color: VSColors.muted,
+                  )),
+                  if (_selectedClassId != null) ...[
+                    const SizedBox(width: 6),
+                    GestureDetector(
+                      onTap: () => _selectClass(null),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: VSColors.blue.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: VSColors.blue.withValues(alpha: 0.2)),
+                        ),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Text('Clear filter', style: GoogleFonts.outfit(
+                            fontSize: 10, color: VSColors.blue,
+                          )),
+                          const SizedBox(width: 2),
+                          const Icon(Icons.close_rounded, size: 10, color: VSColors.blue),
+                        ]),
+                      ),
+                    ),
+                  ],
+                ]),
                 const SizedBox(height: 8),
-                ...filtered.map((s) => _StudentRow(student: s)),
+                ...all.map((s) => _StudentRow(student: s)),
               ],
             ),
           );
@@ -109,6 +266,56 @@ class _StudentsScreenState extends State<StudentsScreen> {
     ]);
   }
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Filter chip widget
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({
+    required this.label,
+    required this.active,
+    required this.color,
+    required this.onTap,
+    this.small = false,
+  });
+  final String label;
+  final bool active;
+  final Color color;
+  final VoidCallback onTap;
+  final bool small;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: onTap,
+    child: AnimatedContainer(
+      duration: const Duration(milliseconds: 150),
+      padding: EdgeInsets.symmetric(
+        horizontal: small ? 10 : 13,
+        vertical:   small ? 4  : 6,
+      ),
+      decoration: BoxDecoration(
+        color: active ? color.withValues(alpha: 0.12) : VSColors.card,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: active ? color.withValues(alpha: 0.4) : VSColors.border,
+        ),
+      ),
+      child: Text(
+        label,
+        style: GoogleFonts.outfit(
+          fontSize: small ? 10.5 : 11.5,
+          fontWeight: active ? FontWeight.w700 : FontWeight.w400,
+          color: active ? color : VSColors.muted,
+        ),
+      ),
+    ),
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Student row
+// ─────────────────────────────────────────────────────────────────────────────
 
 class _StudentRow extends StatelessWidget {
   const _StudentRow({required this.student});
@@ -121,7 +328,7 @@ class _StudentRow extends StatelessWidget {
     final cls     = student['class_name'] ?? student['class'] ?? '';
     final section = student['section_name'] ?? student['section'] ?? '';
     final avatar  = student['avatar'] ?? '';
-    final initials= (name.toString().length >= 2)
+    final initials = (name.toString().length >= 2)
         ? name.toString().substring(0, 2).toUpperCase()
         : name.toString().toUpperCase();
 
@@ -129,9 +336,8 @@ class _StudentRow extends StatelessWidget {
       onTap: () {
         final id = student['id'];
         if (id != null) {
-          Navigator.push(context, MaterialPageRoute(
-            builder: (_) => StudentDetailScreen(studentId: id as int, studentName: name.toString()),
-          ));
+          VSScope.push(context, StudentDetailScreen(
+            studentId: id as int, studentName: name.toString()));
         }
       },
       child: Container(
@@ -153,7 +359,7 @@ class _StudentRow extends StatelessWidget {
             child: avatar.isNotEmpty
                 ? ClipRRect(
                     borderRadius: BorderRadius.circular(12),
-                    child: Image.network(avatar, fit: BoxFit.cover,
+                    child: Image.network(avatar.toString(), fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) => Center(
                           child: Text(initials, style: GoogleFonts.outfit(
                             fontSize: 14, fontWeight: FontWeight.w800, color: VSColors.teal,
@@ -171,7 +377,10 @@ class _StudentRow extends StatelessWidget {
                 fontSize: 13, fontWeight: FontWeight.w700, color: VSColors.text,
               )),
               Text(
-                [if (admNo.isNotEmpty) admNo.toString(), if (cls.isNotEmpty) '$cls${section.isNotEmpty ? ' · $section' : ''}'].join(' · '),
+                [
+                  if (admNo.isNotEmpty) admNo.toString(),
+                  if (cls.isNotEmpty) '$cls${section.isNotEmpty ? ' · $section' : ''}',
+                ].join(' · '),
                 style: GoogleFonts.outfit(fontSize: 11, color: VSColors.sub),
               ),
             ]),

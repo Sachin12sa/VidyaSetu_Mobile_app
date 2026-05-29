@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Camera required for QR scanner -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <application
-        android:label="vidyasetu_app"
+        android:label="Shikshara"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

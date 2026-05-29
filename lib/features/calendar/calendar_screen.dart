@@ -40,10 +40,20 @@ class _CalendarBodyState extends State<_CalendarBody> {
   ];
 
   List<dynamic> get _events {
-    final all = (widget.data['data'] ?? widget.data['events'] ?? []) as List;
+    // API: success({from,to,events:[...],categories:[]}) → data = {events:[...]}
+    final rawData = widget.data['data'];
+    final List<dynamic> all = rawData is List
+        ? rawData
+        : (rawData is Map
+            ? (rawData['events'] ?? rawData['data'] ?? []) as List
+            : (widget.data['events'] ?? []) as List);
     if (_filter == 0) return all;
     final type = _filters[_filter].toLowerCase();
-    return all.where((e) => (e['type'] ?? '').toString().toLowerCase() == type).toList();
+    // API uses 'category'; also accept 'type' for backwards compat
+    return all.where((e) {
+      final cat = (e['category'] ?? e['type'] ?? '').toString().toLowerCase();
+      return cat == type;
+    }).toList();
   }
 
   Color _colorFor(String? type) {
@@ -88,10 +98,10 @@ class _CalendarBodyState extends State<_CalendarBody> {
                     duration: const Duration(milliseconds: 180),
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                     decoration: BoxDecoration(
-                      color: active ? _filterColors[i].withOpacity(0.15) : VSColors.card,
+                      color: active ? _filterColors[i].withValues(alpha: 0.15) : VSColors.card,
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
-                        color: active ? _filterColors[i].withOpacity(0.5) : VSColors.border,
+                        color: active ? _filterColors[i].withValues(alpha: 0.5) : VSColors.border,
                       ),
                     ),
                     child: Text(_filters[i], style: GoogleFonts.outfit(
@@ -113,7 +123,10 @@ class _CalendarBodyState extends State<_CalendarBody> {
             subtitle: 'Check back later for upcoming events',
           )
         else
-          ...events.map((e) => _EventCard(event: e, color: _colorFor(e['type']), icon: _iconFor(e['type']))),
+          ...events.map((e) {
+          final cat = (e['category'] ?? e['type'] ?? '').toString();
+          return _EventCard(event: e, color: _colorFor(cat), icon: _iconFor(cat));
+        }),
       ]),
     );
   }
@@ -128,9 +141,9 @@ class _EventCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final title    = event['title'] ?? event['name'] ?? 'Event';
-    final dateFrom = event['date_from'] ?? event['start_date'] ?? event['date'] ?? '';
-    final dateTo   = event['date_to'] ?? event['end_date'] ?? '';
-    final type     = event['type'] ?? 'event';
+    final dateFrom = event['start_date'] ?? event['date_from'] ?? event['date'] ?? '';
+    final dateTo   = event['end_date']   ?? event['date_to']   ?? '';
+    final type     = event['category']   ?? event['type']      ?? 'event';
     final desc     = event['description'] ?? '';
 
     return Container(
@@ -159,7 +172,7 @@ class _EventCard extends StatelessWidget {
           Container(
             width: 40, height: 40,
             decoration: BoxDecoration(
-              color: color.withOpacity(0.12),
+              color: color.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(icon, color: color, size: 18),

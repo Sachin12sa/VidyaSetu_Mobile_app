@@ -62,17 +62,17 @@ class _SchoolSelectorScreenState extends State<SchoolSelectorScreen> {
                     ],
                   ),
                   alignment: Alignment.center,
-                  child: Text('VS', style: GoogleFonts.outfit(
-                    fontSize: 26, fontWeight: FontWeight.w900, color: Colors.white,
+                  child: Text('S', style: GoogleFonts.outfit(
+                    fontSize: 28, fontWeight: FontWeight.w900, color: Colors.white,
                   )),
                 ),
                 const SizedBox(height: 14),
-                Text('VidyaSetu', style: GoogleFonts.outfit(
+                Text('Shikshara', style: GoogleFonts.outfit(
                   fontSize: 24, fontWeight: FontWeight.w800, color: VSColors.text,
                   letterSpacing: -0.5,
                 )),
                 const SizedBox(height: 4),
-                Text('School Management Platform', style: GoogleFonts.outfit(
+                Text('Run Your School, The Smart Way', style: GoogleFonts.outfit(
                   fontSize: 13, color: VSColors.sub,
                 )),
               ]),
@@ -149,7 +149,7 @@ class _SchoolSelectorScreenState extends State<SchoolSelectorScreen> {
                       color: VSColors.greenBg,
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
-                        color: VSColors.green.withOpacity(0.2), width: 1,
+                        color: VSColors.green.withValues(alpha: 0.2), width: 1,
                       ),
                     ),
                     child: Row(children: [
@@ -200,7 +200,7 @@ class _SchoolSelectorScreenState extends State<SchoolSelectorScreen> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: _preview.isNotEmpty
                             ? VSColors.teal
-                            : VSColors.muted.withOpacity(0.27),
+                            : VSColors.muted.withValues(alpha: 0.27),
                         foregroundColor: _preview.isNotEmpty
                             ? Colors.white
                             : VSColors.muted,

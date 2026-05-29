@@ -8,6 +8,7 @@ import '../../shared/widgets/vs_future.dart';
 import '../../shared/widgets/vs_pill.dart';
 import '../../shared/widgets/vs_quick_action.dart';
 import '../../shared/widgets/vs_section_label.dart';
+import '../notices/notice_detail_screen.dart';
 
 class PrincipalDashboard extends StatelessWidget {
   const PrincipalDashboard({Key? key, required this.user}) : super(key: key);
@@ -24,7 +25,8 @@ class PrincipalDashboard extends StatelessWidget {
       builder: (res) {
         final d     = (res['data'] ?? {}) as Map<String, dynamic>;
         final stats = (d['stats'] ?? {}) as Map<String, dynamic>;
-        final staff = (d['staff_today'] ?? d['staff_on_duty'] ?? d['recent_staff'] ?? []) as List;
+        final staff   = (d['staff_today'] ?? d['staff_on_duty'] ?? d['recent_staff'] ?? []) as List;
+        final notices = (d['recent_notices'] ?? []) as List;
 
         final totalStudents   = stats['total_students']        ?? 0;
         final totalEmployees  = stats['total_teachers']        ?? stats['total_employees'] ?? 0;
@@ -46,7 +48,7 @@ class PrincipalDashboard extends StatelessWidget {
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('Good ${_timeGreeting()} 👋', style: GoogleFonts.outfit(
-                    fontSize: 13, color: accentColor.withOpacity(0.53),
+                    fontSize: 13, color: accentColor.withValues(alpha: 0.53),
                   )),
                   Text(user.name, style: GoogleFonts.outfit(
                     fontSize: 20, fontWeight: FontWeight.w800, color: VSColors.text,
@@ -62,9 +64,9 @@ class PrincipalDashboard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.06),
+                    color: Colors.white.withValues(alpha: 0.06),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.white.withOpacity(0.1)),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
                   ),
                   child: Text('VIEW ONLY', style: GoogleFonts.outfit(
                     fontSize: 10, fontWeight: FontWeight.w700, color: VSColors.muted,
@@ -157,6 +159,55 @@ class PrincipalDashboard extends StatelessWidget {
                   ),
                 );
               }),
+            const SizedBox(height: 20),
+
+            // ── Recent Notices ────────────────────────────────────────
+            const VSSectionLabel(label: 'Recent Notices'),
+            if (notices.isEmpty)
+              const VSEmptyState(
+                icon: Icons.campaign_outlined,
+                title: 'No notices',
+                subtitle: 'School notices will appear here',
+              )
+            else
+              ...notices.take(3).map((n) {
+                final title  = (n['title'] ?? '').toString();
+                final date   = (n['date'] ?? n['created_at'] ?? '').toString();
+                final urgent = (n['is_urgent'] ?? n['urgent'] ?? false) == true;
+                final id     = n['id'];
+                return GestureDetector(
+                  onTap: id != null ? () => VSScope.push(
+                    context, NoticeDetailScreen(noticeId: id as int, title: title),
+                  ) : null,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: VSCard(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      child: Row(children: [
+                        Container(
+                          width: 36, height: 36,
+                          decoration: BoxDecoration(
+                            color: urgent ? VSColors.orangeBg : VSColors.tealBg,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Center(child: Text(urgent ? '⚠️' : '📢',
+                            style: const TextStyle(fontSize: 14))),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(title, style: GoogleFonts.outfit(
+                            fontSize: 13, fontWeight: FontWeight.w600, color: VSColors.text,
+                          )),
+                          if (date.isNotEmpty)
+                            Text(date, style: GoogleFonts.outfit(fontSize: 11, color: VSColors.sub)),
+                        ])),
+                        if (urgent) VSPill(label: 'Urgent', color: VSColors.red),
+                        const Icon(Icons.chevron_right, color: VSColors.muted, size: 16),
+                      ]),
+                    ),
+                  ),
+                );
+              }),
           ]),
         );
       },
@@ -188,7 +239,7 @@ class _PrincipalStat extends StatelessWidget {
       Container(
         width: 38, height: 38,
         decoration: BoxDecoration(
-          color: color.withOpacity(0.09),
+          color: color.withValues(alpha: 0.09),
           borderRadius: BorderRadius.circular(11),
         ),
         child: Center(child: Text(icon, style: const TextStyle(fontSize: 18))),

@@ -712,6 +712,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.17.6"
+  nepali_date_converter:
+    dependency: "direct main"
+    description:
+      name: nepali_date_converter
+      sha256: e1fcbf373e073dc69ec956298d10de51fa0df6f10e15b38ff947bd7df136a854
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.3"
   nm:
     dependency: transitive
     description:

@@ -10,6 +10,8 @@ import '../../shared/widgets/vs_quick_action.dart';
 import '../../shared/widgets/vs_section_label.dart';
 import '../../shared/widgets/vs_stat_box.dart';
 import '../notices/notice_detail_screen.dart';
+import '../timetable/timetable_screen.dart';
+import '../qr_scanner/qr_scanner_screen.dart';
 
 class TeacherDashboard extends StatelessWidget {
   const TeacherDashboard({Key? key, required this.user}) : super(key: key);
@@ -38,7 +40,7 @@ class TeacherDashboard extends StatelessWidget {
         final assignedSections = stats['assigned_sections'] ?? stats['total_sections'] ?? 0;
         final classesToday     = stats['classes_today']     ?? timetable.length;
         final pendingHw        = stats['pending_homework']  ?? stats['pending_hw'] ?? 0;
-        final absentToday      = stats['absent_today']      ?? 0;
+        final absentToday      = stats['absent_today']      ?? stats['absent_count'] ?? 0;
 
         return Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
@@ -53,8 +55,14 @@ class TeacherDashboard extends StatelessWidget {
                 )),
                 const SizedBox(height: 8),
                 Row(children: [
-                  if (user.designation != null)
-                    VSPill(label: user.designationLabel ?? 'Teacher', color: VSColors.blue),
+                  VSPill(
+                    label: (user.designationLabel != null &&
+                            user.designationLabel!.isNotEmpty &&
+                            user.designationLabel != 'Staff')
+                        ? user.designationLabel!
+                        : 'Teacher',
+                    color: VSColors.blue,
+                  ),
                   const SizedBox(width: 6),
                   VSPill(label: '$assignedSections Section(s)', color: VSColors.teal),
                 ]),
@@ -65,11 +73,19 @@ class TeacherDashboard extends StatelessWidget {
             // ── Stats ─────────────────────────────────────────────────
             const VSSectionLabel(label: 'Today'),
             Row(children: [
-              VSStatBox(label: 'Classes', value: classesToday.toString(), color: VSColors.blue, sub: 'Today'),
+              VSStatBox(
+                label: 'Classes Today', value: classesToday.toString(),
+                color: VSColors.blue,
+                sub: timetable.isNotEmpty ? 'Next at ${(timetable.first['start_time'] ?? '')}' : 'Today',
+              ),
               const SizedBox(width: 10),
               VSStatBox(label: 'Pending HW', value: pendingHw.toString(), color: VSColors.orange, sub: 'To review'),
               const SizedBox(width: 10),
-              VSStatBox(label: 'Students', value: totalStudents.toString(), color: VSColors.teal, sub: 'My classes'),
+              VSStatBox(
+                label: 'Absent Today', value: absentToday.toString(),
+                color: absentToday > 0 ? VSColors.red : VSColors.green,
+                sub: 'Out of $totalStudents',
+              ),
             ]),
             const SizedBox(height: 20),
 
@@ -77,59 +93,109 @@ class TeacherDashboard extends StatelessWidget {
             const VSSectionLabel(label: 'Quick Actions'),
             VSCard(
               padding: const EdgeInsets.all(16),
-              child: Row(children: const [
-                VSQuickAction(icon: Icons.checklist_outlined,    label: 'Mark Attend.', color: VSColors.teal),
-                VSQuickAction(icon: Icons.description_outlined,  label: 'Assign HW',    color: VSColors.orange),
-                VSQuickAction(icon: Icons.calendar_month_outlined,label: 'Timetable',   color: VSColors.blue),
-                VSQuickAction(icon: Icons.qr_code_scanner,        label: 'QR Check-in', color: VSColors.red),
+              child: Row(children: [
+                VSQuickAction(
+                  icon: Icons.checklist_outlined, label: 'Mark Attend.', color: VSColors.teal,
+                  onTap: () => VSScope.switchTab(context, 'attendance'),
+                ),
+                VSQuickAction(
+                  icon: Icons.description_outlined, label: 'Assign HW', color: VSColors.orange,
+                  onTap: () => VSScope.switchTab(context, 'homework'),
+                ),
+                VSQuickAction(
+                  icon: Icons.calendar_month_outlined, label: 'Timetable', color: VSColors.blue,
+                  onTap: () => VSScope.pushPage(
+                    context, 'Timetable', const TimetableScreen()),
+                ),
+                VSQuickAction(
+                  icon: Icons.qr_code_scanner, label: 'QR Check-in', color: VSColors.red,
+                  onTap: () => VSScope.pushPage(
+                    context, 'QR Check-in', const QRScannerScreen()),
+                ),
               ]),
             ),
             const SizedBox(height: 20),
 
-            // ── Today's Classes from API ──────────────────────────────
+            // ── Today's Classes (timeline design) ────────────────────
             if (timetable.isNotEmpty) ...[
-              const VSSectionLabel(label: "Today's Classes"),
-              ...timetable.map((p) {
-                final subject = p['subject_name'] ?? p['subject'] ?? 'Class';
-                final cls     = p['class_name']   ?? p['class']   ?? '';
-                final section = p['section_name'] ?? p['section'] ?? '';
-                final timeStr = p['start_time']   ?? p['time']    ?? '';
-                final endStr  = p['end_time']      ?? '';
-                final room    = p['room']          ?? p['room_number'] ?? '';
-                final students= p['student_count'] ?? p['students'] ?? 0;
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
+              const VSSectionLabel(label: "My Classes Today"),
+              ...timetable.asMap().entries.map((entry) {
+                final i = entry.key;
+                final p = entry.value as Map;
+                final subject  = (p['subject_name'] ?? p['subject'] ?? 'Class').toString();
+                final cls      = (p['class_name']   ?? p['class']   ?? '').toString();
+                final section  = (p['section_name'] ?? p['section'] ?? '').toString();
+                final start    = (p['start_time']   ?? p['time']    ?? '').toString();
+                final end      = (p['end_time']     ?? '').toString();
+                final room     = (p['room']         ?? p['room_number'] ?? '').toString();
+                final students = p['student_count'] ?? p['students'] ?? 0;
+                final apiStatus = (p['status'] ?? '').toString();
+                final classLabel = [cls, if (section.isNotEmpty) section].join('-');
+
+                // Status logic
+                final isLive = apiStatus == 'now' || apiStatus == 'live';
+                final isDone = apiStatus == 'done';
+                final isNext = !isLive && !isDone && i == 0;
+
+                final accentColor = isDone ? VSColors.muted
+                    : isLive ? VSColors.green
+                    : VSColors.blue;
+
+                return GestureDetector(
+                  onTap: () => VSScope.pushPage(context, 'Timetable', const TimetableScreen()),
+                  child: Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
                   child: VSCard(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     child: Row(children: [
+                      // Class badge box
                       Container(
                         width: 44, height: 44,
                         decoration: BoxDecoration(
-                          color: VSColors.blueBg,
+                          color: isLive ? VSColors.green.withValues(alpha: 0.12)
+                              : isDone ? VSColors.muted.withValues(alpha: 0.1)
+                              : VSColors.blueBg,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: VSColors.blue.withOpacity(0.27)),
+                          border: Border.all(color: accentColor.withValues(alpha: 0.27)),
                         ),
                         alignment: Alignment.center,
                         child: Text(
-                          cls.toString().isNotEmpty ? cls.toString().length > 4
-                              ? cls.toString().substring(0, 4) : cls.toString() : '?',
+                          classLabel.isNotEmpty ? (classLabel.length > 5
+                              ? classLabel.substring(0, 5) : classLabel) : '?',
                           style: GoogleFonts.outfit(
-                            fontSize: 11, fontWeight: FontWeight.w800, color: VSColors.blue,
-                          )),
+                            fontSize: 10, fontWeight: FontWeight.w800,
+                            color: isDone ? VSColors.muted : accentColor,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('$subject — $cls${section.toString().isNotEmpty ? '-$section' : ''}',
-                          style: GoogleFonts.outfit(
-                            fontSize: 13, fontWeight: FontWeight.w700, color: VSColors.text,
-                          )),
                         Text(
-                          [if (timeStr.toString().isNotEmpty) timeStr, if (room.toString().isNotEmpty) room, if (students != 0) '$students students']
-                              .join(' · '),
+                          '$subject — $classLabel',
+                          style: GoogleFonts.outfit(
+                            fontSize: 13, fontWeight: FontWeight.w700,
+                            color: isDone ? VSColors.muted : VSColors.text,
+                          ),
+                        ),
+                        Text(
+                          [
+                            if (start.isNotEmpty) (end.isNotEmpty ? '$start–$end' : start),
+                            if (room.isNotEmpty) room,
+                            if (students != 0) '$students students',
+                          ].join(' · '),
                           style: GoogleFonts.outfit(fontSize: 11, color: VSColors.sub),
                         ),
                       ])),
+                      // Status pill
+                      if (isLive)
+                        _StatusPill('Live', VSColors.green)
+                      else if (isNext)
+                        _StatusPill('Next', VSColors.blue)
+                      else if (isDone)
+                        _StatusPill('Done', VSColors.muted),
                     ]),
+                  ),
                   ),
                 );
               }),
@@ -146,9 +212,7 @@ class TeacherDashboard extends StatelessWidget {
                 final id     = n['id'];
                 return GestureDetector(
                   onTap: id != null ? () {
-                    Navigator.push(context, MaterialPageRoute(
-                      builder: (_) => NoticeDetailScreen(noticeId: id as int, title: title.toString()),
-                    ));
+                    VSScope.push(context, NoticeDetailScreen(noticeId: id as int, title: title.toString()));
                   } : null,
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: 8),
@@ -182,4 +246,23 @@ class TeacherDashboard extends StatelessWidget {
       },
     );
   }
+}
+
+class _StatusPill extends StatelessWidget {
+  const _StatusPill(this.label, this.color);
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.15),
+      borderRadius: BorderRadius.circular(99),
+      border: Border.all(color: color.withValues(alpha: 0.3)),
+    ),
+    child: Text(label, style: GoogleFonts.outfit(
+      fontSize: 10, fontWeight: FontWeight.w700, color: color,
+    )),
+  );
 }

@@ -54,14 +54,14 @@ class AccountantDashboard extends StatelessWidget {
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(_greeting, style: GoogleFonts.outfit(
-                  fontSize: 13, color: const Color(0xFF6EE7B7).withOpacity(0.53),
+                  fontSize: 13, color: const Color(0xFF6EE7B7).withValues(alpha: 0.53),
                 )),
                 Text(user.name, style: GoogleFonts.outfit(
                   fontSize: 20, fontWeight: FontWeight.w800, color: VSColors.text,
                 )),
                 const SizedBox(height: 8),
                 Row(children: [
-                  const VSPill(label: '💰 Accountant', color: _accent),
+                  VSPill(label: '💰 ${user.designationLabel ?? 'Accountant'}', color: _accent),
                   const SizedBox(width: 6),
                   if (session.toString().isNotEmpty)
                     VSPill(label: session.toString(), color: VSColors.teal)
@@ -101,6 +101,91 @@ class AccountantDashboard extends StatelessWidget {
             ),
             const SizedBox(height: 20),
 
+            // ── Today's Transactions (timeline) ──────────────────────
+            if (recentFees.isNotEmpty) ...[
+              const VSSectionLabel(label: "Today's Transactions"),
+              ...recentFees.take(5).toList().asMap().entries.map((entry) {
+                final i = entry.key;
+                final f = entry.value as Map;
+                final name      = (f['student_name'] ?? f['name'] ?? 'Student').toString();
+                final cls       = (f['class_name']   ?? f['class'] ?? '').toString();
+                final amount    = f['amount'] ?? 0;
+                final time      = (f['paid_at'] ?? f['time'] ?? f['payment_time'] ?? '').toString();
+                final status    = (f['status'] ?? 'paid').toString().toLowerCase();
+                final isFirst   = i == 0;
+
+                final Color statusColor = status == 'partial' ? VSColors.orange
+                    : status == 'due'     ? VSColors.red
+                    : VSColors.green;
+                final statusLabel = status == 'partial' ? 'Partial'
+                    : status == 'due'     ? 'Due'
+                    : isFirst            ? 'Latest'
+                    : 'Paid';
+
+                final initials = name.trim().split(' ').take(2)
+                    .map((w) => w.isNotEmpty ? w[0] : '').join().toUpperCase();
+
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    SizedBox(
+                      width: 44,
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                        const SizedBox(height: 10),
+                        Text(
+                          time.isNotEmpty ? time : '—',
+                          style: GoogleFonts.outfit(fontSize: 10, fontWeight: FontWeight.w700,
+                            color: isFirst ? _accent : VSColors.muted),
+                        ),
+                      ]),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: isFirst ? _accent.withValues(alpha: 0.07) : VSColors.card,
+                          border: Border(
+                            left: BorderSide(color: statusColor, width: 3),
+                            top: BorderSide(color: VSColors.border, width: 1),
+                            right: BorderSide(color: VSColors.border, width: 1),
+                            bottom: BorderSide(color: VSColors.border, width: 1),
+                          ),
+                          borderRadius: const BorderRadius.only(
+                            topRight: Radius.circular(12),
+                            bottomRight: Radius.circular(12),
+                          ),
+                        ),
+                        child: Row(children: [
+                          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(name, style: GoogleFonts.outfit(
+                              fontSize: 13, fontWeight: FontWeight.w700, color: VSColors.text,
+                            )),
+                            Text(
+                              [if (cls.isNotEmpty) cls, 'Rs. $amount'].join(' · '),
+                              style: GoogleFonts.outfit(fontSize: 11, color: VSColors.sub),
+                            ),
+                          ])),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: statusColor.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(99),
+                              border: Border.all(color: statusColor.withValues(alpha: 0.3)),
+                            ),
+                            child: Text(statusLabel, style: GoogleFonts.outfit(
+                              fontSize: 10, fontWeight: FontWeight.w700, color: statusColor,
+                            )),
+                          ),
+                        ]),
+                      ),
+                    ),
+                  ]),
+                );
+              }),
+              const SizedBox(height: 12),
+            ],
+
             // ── Monthly Revenue Chart ─────────────────────────────────
             if (monthlyRevenue.isNotEmpty) ...[
               const VSSectionLabel(label: 'Monthly Revenue'),
@@ -139,7 +224,7 @@ class AccountantDashboard extends StatelessWidget {
                               Container(
                                 height: h,
                                 decoration: BoxDecoration(
-                                  color: active ? VSColors.green : VSColors.muted.withOpacity(0.4),
+                                  color: active ? VSColors.green : VSColors.muted.withValues(alpha: 0.4),
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                               ),
@@ -188,9 +273,9 @@ class AccountantDashboard extends StatelessWidget {
                       Container(
                         width: 38, height: 38,
                         decoration: BoxDecoration(
-                          color: statusColor.withOpacity(0.13),
+                          color: statusColor.withValues(alpha: 0.13),
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: statusColor.withOpacity(0.2)),
+                          border: Border.all(color: statusColor.withValues(alpha: 0.2)),
                         ),
                         alignment: Alignment.center,
                         child: Text(initials, style: GoogleFonts.outfit(

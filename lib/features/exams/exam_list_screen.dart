@@ -35,7 +35,13 @@ class _ExamListBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final exams = (data['data'] ?? data['exams'] ?? []) as List;
+    // API: success({exams:[...]}) → data.data = {exams:[...]}
+    final rawData = data['data'];
+    final exams = (rawData is List
+        ? rawData
+        : (rawData is Map
+            ? (rawData['exams'] ?? rawData['data'] ?? [])
+            : (data['exams'] ?? []))) as List;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
